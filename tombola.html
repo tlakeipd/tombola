@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code Idea Tombola</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0a1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #e0e0ff;
+      overflow: hidden;
+    }
+
+    /* Floating particles background */
+    .particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .particle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(130, 80, 255, 0.4);
+      animation: float linear infinite;
+    }
+
+    @keyframes float {
+      from { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      to { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+    }
+
+    h1 {
+      position: relative;
+      z-index: 1;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-bottom: 2rem;
+      text-align: center;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── TOMBOLA DRUM ── */
+    .scene {
+      position: relative;
+      z-index: 1;
+      width: 240px;
+      height: 240px;
+      perspective: 600px;
+      margin-bottom: 2rem;
+    }
+
+    .drum-wrap {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+    }
+
+    /* outer cage rings */
+    .ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      border: 3px solid rgba(167, 139, 250, 0.5);
+      transform-origin: center center;
+      box-shadow: 0 0 12px rgba(167, 139, 250, 0.3);
+    }
+    .ring-1 { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
+    .ring-2 { width: 200px; height: 200px; margin: -100px 0 0 -100px; transform: rotateY(60deg); }
+    .ring-3 { width: 200px; height: 200px; margin: -100px 0 0 -100px; transform: rotateY(120deg); }
+
+    /* drum body */
+    .drum {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 160px;
+      height: 160px;
+      margin: -80px 0 0 -80px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%,
+        rgba(130, 80, 255, 0.35),
+        rgba(30, 10, 80, 0.85));
+      border: 2px solid rgba(167, 139, 250, 0.6);
+      box-shadow:
+        0 0 30px rgba(130, 80, 255, 0.4),
+        inset 0 0 30px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* balls inside drum */
+    .balls-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .ball {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+      box-shadow: inset -3px -3px 6px rgba(0,0,0,0.4), inset 2px 2px 4px rgba(255,255,255,0.3);
+      animation: idle-bounce ease-in-out infinite;
+    }
+    .ball:nth-child(1)  { background: #f43f5e; left: 25%; top: 20%; animation-delay: 0s;    animation-duration: 2.1s; }
+    .ball:nth-child(2)  { background: #f97316; left: 55%; top: 15%; animation-delay: 0.3s;  animation-duration: 1.9s; }
+    .ball:nth-child(3)  { background: #eab308; left: 70%; top: 40%; animation-delay: 0.6s;  animation-duration: 2.3s; }
+    .ball:nth-child(4)  { background: #22c55e; left: 50%; top: 60%; animation-delay: 0.9s;  animation-duration: 1.8s; }
+    .ball:nth-child(5)  { background: #06b6d4; left: 20%; top: 55%; animation-delay: 1.2s;  animation-duration: 2.0s; }
+    .ball:nth-child(6)  { background: #6366f1; left: 35%; top: 38%; animation-delay: 0.5s;  animation-duration: 2.4s; }
+    .ball:nth-child(7)  { background: #a855f7; left: 62%; top: 68%; animation-delay: 0.8s;  animation-duration: 1.7s; }
+    .ball:nth-child(8)  { background: #ec4899; left: 15%; top: 35%; animation-delay: 1.5s;  animation-duration: 2.2s; }
+
+    @keyframes idle-bounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%       { transform: translateY(-6px) scale(1.05); }
+    }
+
+    /* spinning animation */
+    .drum-wrap.spinning {
+      animation: spin-drum 0.15s linear infinite;
+    }
+    @keyframes spin-drum {
+      from { transform: rotateY(0deg) rotateX(5deg); }
+      to   { transform: rotateY(360deg) rotateX(5deg); }
+    }
+    .drum-wrap.spinning .ball {
+      animation: chaos 0.1s linear infinite !important;
+    }
+    @keyframes chaos {
+      0%   { transform: translate(0,0) rotate(0deg); }
+      25%  { transform: translate(8px,-6px) rotate(90deg); }
+      50%  { transform: translate(-6px,8px) rotate(180deg); }
+      75%  { transform: translate(6px,6px) rotate(270deg); }
+      100% { transform: translate(0,0) rotate(360deg); }
+    }
+
+    /* winning ball exit */
+    .ball.exit {
+      animation: ball-exit 0.5s ease-in forwards !important;
+      z-index: 10;
+    }
+    @keyframes ball-exit {
+      to { transform: translateY(-200px) scale(2); opacity: 0; }
+    }
+
+    /* axle */
+    .axle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 180px;
+      height: 6px;
+      margin: -3px 0 0 -90px;
+      background: linear-gradient(90deg, #4c1d95, #a78bfa, #4c1d95);
+      border-radius: 3px;
+      box-shadow: 0 0 8px rgba(167,139,250,0.6);
+    }
+
+    /* ── SPIN BUTTON ── */
+    .btn-spin {
+      position: relative;
+      z-index: 1;
+      padding: 0.9rem 2.5rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.5);
+      transition: transform 0.15s, box-shadow 0.15s;
+      text-transform: uppercase;
+    }
+    .btn-spin:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 28px rgba(124, 58, 237, 0.7);
+    }
+    .btn-spin:active:not(:disabled) { transform: scale(0.97); }
+    .btn-spin:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── IDEA CARD ── */
+    .card-wrap {
+      position: relative;
+      z-index: 1;
+      margin-top: 2rem;
+      width: min(480px, 90vw);
+      min-height: 130px;
+      perspective: 800px;
+    }
+
+    .card {
+      width: 100%;
+      background: linear-gradient(135deg,
+        rgba(124,58,237,0.15),
+        rgba(79,70,229,0.12));
+      border: 1px solid rgba(167,139,250,0.35);
+      border-radius: 18px;
+      padding: 1.5rem 1.8rem;
+      backdrop-filter: blur(12px);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.04),
+        0 20px 40px rgba(0,0,0,0.4);
+      transform: rotateX(-8deg) scale(0.92);
+      opacity: 0;
+      transition: transform 0.6s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s ease;
+      will-change: transform, opacity;
+    }
+    .card.visible {
+      transform: rotateX(0deg) scale(1);
+      opacity: 1;
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a78bfa;
+      background: rgba(124,58,237,0.2);
+      border: 1px solid rgba(167,139,250,0.3);
+      border-radius: 20px;
+      padding: 0.2rem 0.7rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f0eaff;
+      margin-bottom: 0.5rem;
+      line-height: 1.35;
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: #b0a8d0;
+      line-height: 1.6;
+    }
+
+    .card-number {
+      position: absolute;
+      top: -12px;
+      right: 18px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* hint text */
+    .hint {
+      position: relative;
+      z-index: 1;
+      margin-top: 1.2rem;
+      font-size: 0.75rem;
+      color: rgba(176,168,208,0.5);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- background particles -->
+  <div class="particles" id="particles"></div>
+
+  <h1>Claude Code Idea Tombola</h1>
+
+  <!-- TOMBOLA -->
+  <div class="scene">
+    <div class="drum-wrap" id="drumWrap">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="drum">
+        <div class="balls-container" id="ballsContainer">
+          <div class="ball">1</div>
+          <div class="ball">2</div>
+          <div class="ball">3</div>
+          <div class="ball">4</div>
+          <div class="ball">5</div>
+          <div class="ball">6</div>
+          <div class="ball">7</div>
+          <div class="ball">8</div>
+        </div>
+      </div>
+      <div class="axle"></div>
+    </div>
+  </div>
+
+  <button class="btn-spin" id="spinBtn">Spin the drum</button>
+
+  <!-- IDEA CARD -->
+  <div class="card-wrap">
+    <div class="card" id="ideaCard">
+      <div class="card-tag" id="cardTag">Category</div>
+      <div class="card-title" id="cardTitle">Idea title</div>
+      <div class="card-desc" id="cardDesc">Description</div>
+      <div class="card-number" id="cardNumber"></div>
+    </div>
+  </div>
+
+  <p class="hint">Press spin to draw a random Claude Code tool idea</p>
+
+  <script>
+    // ── IDEAS ──────────────────────────────────────────────────────────────
+    const ideas = [
+      {
+        tag: "Developer Productivity",
+        title: "Natural Language Git Copilot",
+        desc: "Describe a change in plain English — Claude Code writes the commit, generates a branch name, and drafts the PR description automatically.",
+        color: "#6366f1"
+      },
+      {
+        tag: "Testing",
+        title: "Auto Test Suite Generator",
+        desc: "Point Claude Code at any function or module and it produces a full Jest / Pytest test suite with edge cases, mocks, and coverage commentary.",
+        color: "#22c55e"
+      },
+      {
+        tag: "Security",
+        title: "Real-time Vulnerability Scanner",
+        desc: "A Claude Code hook that audits every file you save for OWASP Top 10 issues and suggests a secure fix inline, before you commit.",
+        color: "#f43f5e"
+      },
+      {
+        tag: "Documentation",
+        title: "Living Docs Generator",
+        desc: "Watches your codebase for changes and continuously rewrites your README, JSDoc, and architecture diagrams to stay in sync with the code.",
+        color: "#06b6d4"
+      },
+      {
+        tag: "Onboarding",
+        title: "Codebase Tour Guide",
+        desc: "New hire? Ask Claude Code to walk you through any unfamiliar repo — it produces an interactive guided tour, glossary, and concept map.",
+        color: "#f97316"
+      },
+      {
+        tag: "Database",
+        title: "Natural Language Schema Designer",
+        desc: "Describe your data model in prose; Claude Code generates a normalised SQL schema, migrations, seed data, and an ER diagram.",
+        color: "#eab308"
+      },
+      {
+        tag: "Refactoring",
+        title: "Technical Debt Triage Assistant",
+        desc: "Scans the repo, ranks every TODO / code smell by impact, and opens bite-sized PRs one at a time so debt never feels overwhelming.",
+        color: "#a855f7"
+      },
+      {
+        tag: "API Design",
+        title: "REST-to-SDK Scaffolder",
+        desc: "Paste an OpenAPI spec; Claude Code generates a typed client SDK in your target language with retries, auth handling, and example snippets.",
+        color: "#ec4899"
+      },
+      {
+        tag: "Observability",
+        title: "Intelligent Log Explainer",
+        desc: "Pipe any stack trace or error log to Claude Code and get a root-cause analysis, a reproduction recipe, and a suggested patch — in seconds.",
+        color: "#14b8a6"
+      },
+      {
+        tag: "Performance",
+        title: "Bottleneck Profiler Agent",
+        desc: "Claude Code reads profiler output, identifies hot paths, proposes algorithm improvements, and benchmarks before vs. after automatically.",
+        color: "#fb923c"
+      },
+      {
+        tag: "Accessibility",
+        title: "A11y Audit Bot",
+        desc: "Crawls your UI components, flags WCAG violations, and rewrites the offending JSX with proper ARIA roles and keyboard navigation.",
+        color: "#34d399"
+      },
+      {
+        tag: "Data Science",
+        title: "Notebook Narrative Builder",
+        desc: "Converts a raw Jupyter notebook into a polished, publishable report by inserting markdown explanations between every code cell.",
+        color: "#60a5fa"
+      },
+    ];
+
+    // ── PARTICLES ──────────────────────────────────────────────────────────
+    const particlesEl = document.getElementById('particles');
+    for (let i = 0; i < 30; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.cssText = `
+        left: ${Math.random() * 100}%;
+        animation-duration: ${6 + Math.random() * 10}s;
+        animation-delay: ${-Math.random() * 16}s;
+        width: ${2 + Math.random() * 5}px;
+        height: ${2 + Math.random() * 5}px;
+        background: rgba(${Math.random() > 0.5 ? '130,80,255' : '96,165,250'},${0.2 + Math.random() * 0.4});
+      `;
+      particlesEl.appendChild(p);
+    }
+
+    // ── SPIN LOGIC ─────────────────────────────────────────────────────────
+    const drumWrap  = document.getElementById('drumWrap');
+    const spinBtn   = document.getElementById('spinBtn');
+    const ideaCard  = document.getElementById('ideaCard');
+    const cardTag   = document.getElementById('cardTag');
+    const cardTitle = document.getElementById('cardTitle');
+    const cardDesc  = document.getElementById('cardDesc');
+    const cardNumber= document.getElementById('cardNumber');
+    const balls     = document.querySelectorAll('.ball');
+
+    let lastIndex = -1;
+
+    spinBtn.addEventListener('click', () => {
+      // hide old card
+      ideaCard.classList.remove('visible');
+      spinBtn.disabled = true;
+      spinBtn.textContent = 'Drawing…';
+
+      // start drum spin
+      drumWrap.classList.add('spinning');
+
+      // pick a new idea (different from last)
+      let idx;
+      do { idx = Math.floor(Math.random() * ideas.length); }
+      while (idx === lastIndex && ideas.length > 1);
+      lastIndex = idx;
+
+      const idea = ideas[idx];
+
+      // spin for 2s, then slow-stop and reveal
+      setTimeout(() => {
+        drumWrap.classList.remove('spinning');
+
+        // pick a random ball to "exit"
+        const winner = balls[Math.floor(Math.random() * balls.length)];
+        winner.classList.add('exit');
+        winner.style.background = idea.color;
+
+        setTimeout(() => {
+          winner.classList.remove('exit');
+          // reset ball colour
+          const origColors = ['#f43f5e','#f97316','#eab308','#22c55e',
+                              '#06b6d4','#6366f1','#a855f7','#ec4899'];
+          winner.style.background = origColors[Array.from(balls).indexOf(winner)];
+
+          // fill card
+          cardTag.textContent   = idea.tag;
+          cardTitle.textContent = idea.title;
+          cardDesc.textContent  = idea.desc;
+          cardNumber.textContent = `#${String(idx + 1).padStart(2,'0')}`;
+          cardNumber.style.background = idea.color;
+          cardNumber.style.boxShadow  = `0 0 10px ${idea.color}`;
+
+          ideaCard.classList.add('visible');
+          spinBtn.disabled = false;
+          spinBtn.textContent = 'Spin again';
+        }, 500);
+      }, 2000);
+    });
+  </script>
+</body>
+</html>
